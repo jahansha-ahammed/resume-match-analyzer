@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Match Analyzer — Instant ATS Keyword & Score Checker</title>
+  <meta name="description" content="Compare your resume against any job description directly in your browser. 100% private, zero uploads, instant ATS keyword match score." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎯</div>
+        <div>
+          <h1>Resume Match Analyzer</h1>
+          <p class="subtitle">100% browser-based ATS keyword &amp; fit analyzer — your data never leaves your device.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="sampleBtn" class="btn btn-secondary" type="button">Try Sample</button>
+        <button id="themeBtn" class="btn btn-ghost" type="button" aria-label="Toggle theme">☀️ Light</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="input-grid" aria-label="Input documents">
+        <div class="panel">
+          <div class="panel-header">
+            <label for="resumeInput">Your Resume</label>
+            <div class="panel-tools">
+              <label class="file-btn" for="resumeFile">Upload .txt/.md</label>
+              <input id="resumeFile" type="file" accept=".txt,.md" hidden />
+              <span id="resumeCount" class="counter">0 words</span>
+            </div>
+          </div>
+          <textarea
+            id="resumeInput"
+            placeholder="Paste your resume text here (summary, skills, experience, projects)..."
+            spellcheck="true"
+          ></textarea>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <label for="jdInput">Job Description</label>
+            <div class="panel-tools">
+              <label class="file-btn" for="jdFile">Upload .txt/.md</label>
+              <input id="jdFile" type="file" accept=".txt,.md" hidden />
+              <span id="jdCount" class="counter">0 words</span>
+            </div>
+          </div>
+          <textarea
+            id="jdInput"
+            placeholder="Paste the target job description here (requirements, responsibilities, skills)..."
+            spellcheck="true"
+          ></textarea>
+        </div>
+      </section>
+
+      <div class="action-bar">
+        <button id="analyzeBtn" class="btn btn-primary" type="button">Analyze Match</button>
+        <button id="clearBtn" class="btn btn-ghost" type="button">Clear All</button>
+      </div>
+
+      <section id="resultsSection" class="results hidden" aria-live="polite">
+        <div class="score-grid">
+          <div class="card score-card">
+            <div class="gauge-wrap">
+              <svg class="gauge" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="gauge-bg" cx="60" cy="60" r="52" />
+                <circle id="gaugeRing" class="gauge-progress" cx="60" cy="60" r="52" />
+              </svg>
+              <div class="gauge-text">
+                <span id="overallScore">0%</span>
+                <small id="scoreLabel">Match</small>
+              </div>
+            </div>
+            <div class="score-meta">
+              <h2 id="verdictTitle">Ready</h2>
+              <p id="verdictDesc">Paste both texts and click Analyze Match.</p>
+            </div>
+          </div>
+
+          <div class="card metrics-card">
+            <h3>Breakdown</h3>
+            <div class="metric-row">
+              <span>Key Skills Match</span>
+              <strong id="skillsScore">0%</strong>
+            </div>
+            <div class="bar-track"><div id="skillsBar" class="bar-fill"></div></div>
+
+            <div class="metric-row">
+              <span>Overall Keyword Coverage</span>
+              <strong id="keywordScore">0%</strong>
+            </div>
+            <div class="bar-track"><div id="keywordBar" class="bar-fill"></div></div>
+
+            <div class="metric-row">
+              <span>Quantified Impact Signals</span>
+              <strong id="impactCount">0 found</strong>
+            </div>
+            <div class="bar-track"><div id="impactBar" class="bar-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="keywords-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Matched Keywords</h3>
+              <span id="matchedBadge" class="pill pill-success">0</span>
+            </div>
+            <div id="matchedList" class="chip-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Missing Keywords</h3>
+              <span id="missingBadge" class="pill pill-warning">0</span>
+            </div>
+            <div id="missingList" class="chip-list"></div>
+          </div>
+        </div>
+
+        <div class="card suggestions-card">
+          <div class="card-header">
+            <h3>Actionable Recommendations</h3>
+            <div class="export-actions">
+              <button id="copyBtn" class="btn btn-secondary btn-sm" type="button">Copy Report</button>
+              <button id="downloadBtn" class="btn btn-secondary btn-sm" type="button">Download .txt</button>
+            </div>
+          </div>
+          <ul id="suggestionsList" class="suggestions"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Built with pure HTML, CSS &amp; JavaScript. Open source under the <a href="LICENSE">MIT License</a>.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
