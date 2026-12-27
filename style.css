@@ -107,12 +107,48 @@ h1 {
 }
 
 .panel,
-.card {
+.card,
+.custom-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 18px;
+}
+
+.custom-panel {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-panel label {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.custom-panel .hint {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.82rem;
+}
+
+.custom-panel input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.custom-panel input:focus {
+  border-color: var(--accent);
 }
 
 .panel-header,

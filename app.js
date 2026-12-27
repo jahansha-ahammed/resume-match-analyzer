@@ -9,19 +9,26 @@ const STOPWORDS = new Set([
   "skills", "skill", "required", "preferred", "plus", "looking", "candidate",
   "join", "company", "responsibilities", "requirements", "qualifications",
   "including", "well", "etc", "high", "good", "excellent", "knowledge", "job",
-  "description", "position", "help", "support", "build", "make", "day", "per"
+  "description", "position", "help", "support", "build", "make", "day", "per",
+  "building", "familiarity", "hands-on", "proficiency", "workflows"
 ]);
 
 const KNOWN_SKILLS = [
-  "python", "sql", "excel", "power bi", "tableau", "javascript", "typescript",
-  "react", "node.js", "html", "css", "git", "github", "docker", "kubernetes",
-  "aws", "azure", "gcp", "postgresql", "mysql", "mongodb", "pandas", "numpy",
-  "scikit-learn", "tensorflow", "pytorch", "machine learning", "data analysis",
-  "data visualization", "etl", "api", "rest", "graphql", "agile", "scrum",
-  "jira", "figma", "ci/cd", "linux", "spark", "airflow", "dbt", "snowflake",
-  "bigquery", "looker", "statistics", "a/b testing", "communication",
-  "leadership", "problem solving", "project management", "stakeholder management",
-  "nextjs", "next.js", "tailwind", "r", "java", "c++", "go", "rust"
+  "python", "sql", "excel", "power bi", "power query", "dax", "tableau", "looker",
+  "javascript", "typescript", "react", "next.js", "nextjs", "vue", "angular",
+  "node.js", "express", "html", "css", "tailwind", "git", "github", "gitlab",
+  "docker", "kubernetes", "aws", "azure", "gcp", "postgresql", "mysql", "sqlite",
+  "mongodb", "redis", "pandas", "numpy", "scipy", "matplotlib", "seaborn",
+  "scikit-learn", "tensorflow", "pytorch", "machine learning", "deep learning",
+  "nlp", "llm", "data analysis", "data visualization", "business intelligence",
+  "etl", "elt", "dbt", "airflow", "spark", "kafka", "snowflake", "bigquery",
+  "redshift", "databricks", "api", "rest", "graphql", "agile", "scrum", "kanban",
+  "jira", "confluence", "notion", "figma", "ci/cd", "github actions", "linux",
+  "bash", "terraform", "statistics", "a/b testing", "forecasting", "kpi",
+  "communication", "leadership", "problem solving", "project management",
+  "stakeholder management", "cross-functional", "mentoring", "r", "java",
+  "c++", "c#", "go", "rust", "php", "ruby", "swift", "kotlin", "flutter",
+  "sas", "spss", "salesforce", "hubspot", "google analytics", "ga4", "seo"
 ];
 
 const SAMPLE_RESUME = `Aarav Nair
@@ -51,6 +58,7 @@ Requirements:
 const els = {
   resumeInput: document.getElementById("resumeInput"),
   jdInput: document.getElementById("jdInput"),
+  customKeywords: document.getElementById("customKeywords"),
   resumeFile: document.getElementById("resumeFile"),
   jdFile: document.getElementById("jdFile"),
   resumeCount: document.getElementById("resumeCount"),
@@ -96,12 +104,32 @@ function normalize(text) {
   return text.toLowerCase().replace(/[^a-z0-9+.#/\s-]/g, " ");
 }
 
+function cleanToken(raw) {
+  return raw
+    .replace(/^[^a-z0-9+#]+/i, "")
+    .replace(/[^a-z0-9+#]+$/i, "")
+    .trim();
+}
+
 function extractTerms(text) {
   const normalized = normalize(text);
-  const tokens = normalized.split(/\s+/).filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+  const rawTokens = normalized.split(/\s+/);
   const freq = new Map();
-  for (const token of tokens) {
-    freq.set(token, (freq.get(token) || 0) + 1);
+
+  for (const raw of rawTokens) {
+    const cleaned = cleanToken(raw);
+    if (!cleaned) continue;
+
+    // Preserve known slash terms like ci/cd and a/b; split others like postgresql/bigquery
+    const parts = cleaned === "ci/cd" || cleaned === "a/b"
+      ? [cleaned]
+      : cleaned.split("/").map(cleanToken).filter(Boolean);
+
+    for (const token of parts) {
+      if (token.length < 2 || STOPWORDS.has(token)) continue;
+      if (/^\d+$/.test(token)) continue;
+      freq.set(token, (freq.get(token) || 0) + 1);
+    }
   }
   return freq;
 }
@@ -112,13 +140,40 @@ function containsPhrase(normalizedText, phrase) {
   return pattern.test(normalizedText);
 }
 
-function analyze(resumeText, jdText) {
+function parseCustomKeywords(raw) {
+  if (!raw) return [];
+  return [...new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s.length >= 2)
+  )];
+}
+
+function countImpactSignals(text) {
+  const pattern = /(?:[$£€₹]\s?\d[\d,]*(?:\.\d+)?\s*[kKmMbB]?|\b\d[\d,]*(?:\.\d+)?\s*(?:%|\+|x(?=\s|[,.;:!?)]|$)|hours?|hrs?|days?|weeks?|months?|years?)(?=\s|[,.;:!?)]|$))/gi;
+  return text.match(pattern) || [];
+}
+
+function analyze(resumeText, jdText, customRaw = "") {
   const normResume = normalize(resumeText);
   const normJD = normalize(jdText);
 
-  const jdSkills = KNOWN_SKILLS.filter((skill) => containsPhrase(normJD, skill));
+  const customSkills = parseCustomKeywords(customRaw);
+  const skillPool = [...new Set([...KNOWN_SKILLS, ...customSkills])];
+
+  const jdSkills = skillPool.filter((skill) => containsPhrase(normJD, skill) || customSkills.includes(skill));
   const matchedSkills = jdSkills.filter((skill) => containsPhrase(normResume, skill));
   const missingSkills = jdSkills.filter((skill) => !containsPhrase(normResume, skill));
+
+  // Build set of individual words already covered by matched/missing multi-word skills
+  const skillWords = new Set();
+  for (const skill of jdSkills) {
+    for (const w of skill.split(/\s+/)) {
+      const cleaned = cleanToken(w);
+      if (cleaned) skillWords.add(cleaned);
+    }
+  }
 
   const jdFreq = extractTerms(jdText);
   const resumeFreq = extractTerms(resumeText);
@@ -138,16 +193,28 @@ function analyze(resumeText, jdText) {
     ? Math.round(skillsPct * 0.6 + keywordPct * 0.4)
     : Math.round(keywordPct);
 
-  const impactMatches = resumeText.match(/\b\d+(?:[.,]\d+)?\s*(?:%|\+|x|k|m|hours?|hrs?|days?|weeks?|months?|years?)\b/gi) || [];
+  const impactMatches = countImpactSignals(resumeText);
 
-  const matchedCombined = [...new Set([...matchedSkills, ...matchedTerms.filter((t) => !matchedSkills.includes(t))])];
-  const missingCombined = [...new Set([...missingSkills, ...missingTerms.filter((t) => !missingSkills.includes(t))])];
+  const matchedCombined = [
+    ...new Set([
+      ...matchedSkills,
+      ...matchedTerms.filter((t) => !matchedSkills.includes(t) && !skillWords.has(t))
+    ])
+  ];
+
+  const missingCombined = [
+    ...new Set([
+      ...missingSkills,
+      ...missingTerms.filter((t) => !missingSkills.includes(t) && !skillWords.has(t) && !resumeFreq.has(t))
+    ])
+  ];
 
   return {
     overallPct,
     skillsPct: Math.round(skillsPct),
     keywordPct: Math.round(keywordPct),
     impactCount: impactMatches.length,
+    impactExamples: impactMatches.slice(0, 6),
     matched: matchedCombined.slice(0, 35),
     missing: missingCombined.slice(0, 30),
     missingSkills,
@@ -184,7 +251,7 @@ function buildSuggestions(res) {
   if (res.impactCount < 3) {
     tips.push("Include at least 3–5 quantified achievements (percentages, revenue/time saved, user counts) to strengthen impact.");
   } else {
-    tips.push(`Great job using measurable impact (${res.impactCount} quantified signals detected).`);
+    tips.push(`Great job using measurable impact (${res.impactCount} quantified signals detected: ${res.impactExamples.join(", ")}).`);
   }
 
   if (res.resumeWords < 150) {
@@ -254,8 +321,8 @@ function renderResults(res) {
   }
 
   lastReportText = [
-    `Resume Match Analyzer Report`,
-    `============================`,
+    `Resume Match Analyzer Report (v1.1.0)`,
+    `=====================================`,
     `Overall Match Score: ${res.overallPct}% (${verdict})`,
     `Key Skills Match: ${res.skillsPct}%`,
     `Keyword Coverage: ${res.keywordPct}%`,
@@ -299,19 +366,21 @@ els.analyzeBtn.addEventListener("click", () => {
     alert("Please paste both your resume and the job description first.");
     return;
   }
-  renderResults(analyze(resume, jd));
+  renderResults(analyze(resume, jd, els.customKeywords.value));
 });
 
 els.sampleBtn.addEventListener("click", () => {
   els.resumeInput.value = SAMPLE_RESUME;
   els.jdInput.value = SAMPLE_JD;
+  els.customKeywords.value = "";
   updateCounts();
-  renderResults(analyze(SAMPLE_RESUME, SAMPLE_JD));
+  renderResults(analyze(SAMPLE_RESUME, SAMPLE_JD, ""));
 });
 
 els.clearBtn.addEventListener("click", () => {
   els.resumeInput.value = "";
   els.jdInput.value = "";
+  els.customKeywords.value = "";
   updateCounts();
   els.resultsSection.classList.add("hidden");
   lastReportText = "";
