@@ -1,4 +1,6 @@
 # 🎯 Resume Match Analyzer
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-blue?style=for-the-badge)](https://jahansha-ahammed.github.io/resume-match-analyzer/)
+**Live Demo:** [https://jahansha-ahammed.github.io/resume-match-analyzer/](https://jahansha-ahammed.github.io/resume-match-analyzer/)
 
 A fast, privacy-first web app that compares your resume against any job description directly in your browser. Zero backend, zero sign-ups, zero data uploads.
 
